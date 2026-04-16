@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>District -Wise Processor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: #f4f6fb;
+        min-height: 100vh;
+        color: #1a1a2e;
+      }
+
+      /* ── TOP BAR ── */
+      .topbar {
+        background: #fff;
+        border-bottom: 1px solid #e8eaf0;
+        padding: 0 32px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .topbar-icon {
+        width: 32px;
+        height: 32px;
+        background: #1a1a2e;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .topbar-icon svg {
+        width: 18px;
+        height: 18px;
+        color: #fff;
+      }
+      .topbar-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1a1a2e;
+      }
+      .topbar-sub {
+        font-size: 13px;
+        color: #888;
+        margin-left: 4px;
+      }
+
+      /* ── MAIN ── */
+      .main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 36px 20px 60px;
+      }
+
+      /* ── UPLOAD SECTION ── */
+      .section-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #999;
+        margin-bottom: 12px;
+      }
+
+      .upload-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .upload-card {
+        background: #fff;
+        border: 1.5px dashed #d0d5e8;
+        border-radius: 14px;
+        padding: 22px 20px 18px;
+        cursor: pointer;
+        position: relative;
+        transition:
+          border-color 0.18s,
+          background 0.18s;
+        text-align: center;
+      }
+      .upload-card:hover {
+        border-color: #4f6ef7;
+        background: #f8f9ff;
+      }
+      .upload-card.ready {
+        border-style: solid;
+        border-color: #22c98a;
+        background: #f4fdf9;
+      }
+      .upload-card input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+
+      .uc-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        margin: 0 auto 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .uc-icon.blue {
+        background: #eef1ff;
+      }
+      .uc-icon.teal {
+        background: #e6faf4;
+      }
+      .uc-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+      .uc-icon.blue svg {
+        color: #4f6ef7;
+      }
+      .uc-icon.teal svg {
+        color: #22c98a;
+      }
+
+      .uc-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1a1a2e;
+        margin-bottom: 4px;
+      }
+      .uc-hint {
+        font-size: 12px;
+        color: #aaa;
+      }
+      .uc-fname {
+        margin-top: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #0f7a50;
+        background: #e6faf4;
+        border-radius: 6px;
+        padding: 4px 10px;
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .uc-check {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #22c98a;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .upload-card.ready .uc-check {
+        display: flex;
+      }
+      .uc-check svg {
+        width: 11px;
+        height: 11px;
+        color: #fff;
+      }
+
+      /* ── PROCESS BUTTON ── */
+      .process-btn {
+        width: 100%;
+        padding: 13px;
+        background: #1a1a2e;
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 0.02em;
+        transition:
+          background 0.15s,
+          opacity 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 32px;
+      }
+      .process-btn:hover:not(:disabled) {
+        background: #2d2d50;
+      }
+      .process-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .process-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      /* ── SUMMARY STRIP ── */
+      .summary-strip {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .stat-card {
+        background: #fff;
+        border: 1px solid #e8eaf0;
+        border-radius: 10px;
+        padding: 10px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .stat-val {
+        font-size: 22px;
+        font-weight: 700;
+        color: #1a1a2e;
+      }
+      .stat-lbl {
+        font-size: 11px;
+        color: #999;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      /* ── BANK CARDS ── */
+      .bank-card {
+        background: #fff;
+        border: 1px solid #e8eaf0;
+        border-radius: 14px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+
+      .bank-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s;
+      }
+      .bank-head:hover {
+        background: #fafbff;
+      }
+
+      .bank-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .bank-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #eef1ff;
+        color: #4f6ef7;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 1.5px solid #d4daff;
+      }
+
+      .bank-info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .bank-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1a1a2e;
+      }
+      .bank-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .count-badge {
+        font-size: 11px;
+        font-weight: 700;
+        background: #fff3e0;
+        color: #b45309;
+        border: 1px solid #fcd9a0;
+        border-radius: 20px;
+        padding: 2px 10px;
+      }
+      .dist-badge {
+        font-size: 11px;
+        color: #888;
+      }
+
+      .bank-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dl-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: #eef1ff;
+        border: 1px solid #d4daff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #4f6ef7;
+        transition: background 0.12s;
+        flex-shrink: 0;
+      }
+      .dl-btn:hover {
+        background: #dce2ff;
+      }
+      .dl-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .toggle-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: transparent;
+        border: 1px solid #e4e6f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #bbb;
+        transition:
+          background 0.12s,
+          transform 0.2s;
+      }
+      .toggle-btn svg {
+        width: 14px;
+        height: 14px;
+        transition: transform 0.2s;
+      }
+      .toggle-btn.open svg {
+        transform: rotate(90deg);
+      }
+
+      .bank-body {
+        display: none;
+        border-top: 1px solid #f0f2fa;
+      }
+      .bank-body.open {
+        display: block;
+      }
+
+      .tbl-wrap {
+        overflow-x: auto;
+        max-height: 230px;
+        overflow-y: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      thead th {
+        background: #f7f8fd;
+        padding: 9px 14px;
+        text-align: left;
+        font-weight: 600;
+        color: #888;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        border-bottom: 1px solid #eef0f8;
+        white-space: nowrap;
+      }
+      tbody td {
+        padding: 8px 14px;
+        color: #333;
+        border-bottom: 1px solid #f4f5fb;
+        white-space: nowrap;
+      }
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+      tbody tr:nth-child(even) td {
+        background: #fafbff;
+      }
+      tbody tr:hover td {
+        background: #f0f3ff;
+      }
+
+      /* ── EMPTY STATE ── */
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #bbb;
+      }
+      .empty-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        background: #f0f2fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 14px;
+      }
+      .empty-icon svg {
+        width: 26px;
+        height: 26px;
+        color: #c8cce0;
+      }
+      .empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #ccc;
+        margin-bottom: 4px;
+      }
+      .empty-sub {
+        font-size: 13px;
+        color: #ddd;
+      }
+
+      /* ── SCROLLBAR ── */
+      .tbl-wrap::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      .tbl-wrap::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .tbl-wrap::-webkit-scrollbar-thumb {
+        background: #dde0ee;
+        border-radius: 99px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      </div>
+      <span class="topbar-title">District -Wise Processor</span>
+      <span class="topbar-sub">— split district data by bank</span>
+    </div>
+
+    <div class="main">
+      <p class="section-label">Upload files</p>
+
+      <div class="upload-grid">
+        <div class="upload-card" id="card-main">
+          <input
+            type="file"
+            id="mainFile"
+            accept=".xlsx,.xls,.csv"
+            onchange="onFileSelect('main', this)"
+          />
+          <div class="uc-check">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <div class="uc-icon blue">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
+          </div>
+          <div class="uc-title">Upload Range</div>
+          <div class="uc-hint" id="hint-main">.xlsx or .csv</div>
+          <div class="uc-fname" id="fname-main" style="display: none"></div>
+        </div>
+
+        <div class="upload-card" id="card-mapping">
+          <input
+            type="file"
+            id="mappingFile"
+            accept=".xlsx,.xls,.csv"
+            onchange="onFileSelect('mapping', this)"
+          />
+          <div class="uc-check">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <div class="uc-icon teal">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+          </div>
+          <div class="uc-title">Bank and there district</div>
+          <div class="uc-hint" id="hint-mapping">.xlsx or .csv</div>
+          <div class="uc-hint" id="hint-mapping">
+            column A Bank Name, then columns D1,D2,D3...
+          </div>
+          <div class="uc-fname" id="fname-mapping" style="display: none"></div>
+        </div>
+      </div>
+
+      <button
+        class="process-btn"
+        id="processBtn"
+        onclick="processFiles()"
+        disabled
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="10 8 14 12 10 16" />
+        </svg>
+        Process files
+      </button>
+
+      <div id="output">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div class="empty-title">No data yet</div>
+          <div class="empty-sub">Upload both files and click Process</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let mainReady = false,
+        mappingReady = false;
+
+      function onFileSelect(type, input) {
+        const file = input.files[0];
+        if (!file) return;
+        const isMain = type === "main";
+        document.getElementById("card-" + type).classList.add("ready");
+        const hint = document.getElementById("hint-" + type);
+        const fname = document.getElementById("fname-" + type);
+        hint.style.display = "none";
+        fname.style.display = "inline-block";
+        fname.textContent = file.name;
+        if (isMain) mainReady = true;
+        else mappingReady = true;
+        document.getElementById("processBtn").disabled = !(
+          mainReady && mappingReady
+        );
+      }
+
+      function readFile(file, cb) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          let wb;
+          if (file.name.endsWith(".csv")) {
+            wb = XLSX.read(e.target.result, { type: "string" });
+          } else {
+            wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          }
+          cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]));
+        };
+        file.name.endsWith(".csv")
+          ? reader.readAsText(file)
+          : reader.readAsArrayBuffer(file);
+      }
+
+      function initials(name) {
+        return name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase();
+      }
+
+      function processFiles() {
+        const mf = document.getElementById("mainFile").files[0];
+        const mp = document.getElementById("mappingFile").files[0];
+        if (!mf || !mp) return;
+
+        const btn = document.getElementById("processBtn");
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-3.1-6.8"/></svg> Processing…`;
+        btn.disabled = true;
+
+        readFile(mf, (mainData) => {
+          readFile(mp, (mappingData) => {
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><circle cx="12" cy="12" r="10"/><polyline points="10 8 14 12 10 16"/></svg> Process files`;
+            btn.disabled = false;
+
+            const out = document.getElementById("output");
+            out.innerHTML = "";
+
+            let totalBanks = 0,
+              totalRows = 0;
+            const fragments = [];
+
+            mappingData.forEach((row) => {
+              const bankName = Object.values(row)[0];
+              const districts = Object.values(row)
+                .slice(1)
+                .filter(Boolean)
+                .map((d) => d.toString().trim().toLowerCase());
+              const filtered = mainData.filter((item) => {
+                const key = Object.keys(item).find((k) =>
+                  k.toLowerCase().includes("district"),
+                );
+                if (!key) return false;
+                return districts.includes(
+                  item[key].toString().trim().toLowerCase(),
+                );
+              });
+              if (!filtered.length) return;
+              filtered.sort((a, b) =>
+                (a["District"] || "").localeCompare(b["District"] || ""),
+              );
+              totalBanks++;
+              totalRows += filtered.length;
+              const uniqueDistricts = [
+                ...new Set(
+                  filtered.map((r) => r["District"] || "").filter(Boolean),
+                ),
+              ];
+              fragments.push({ bankName, filtered, uniqueDistricts });
+            });
+
+            if (!fragments.length) {
+              out.innerHTML = `<div class="empty-state">
+            <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:26px;height:26px;color:#c8cce0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            <div class="empty-title">No matches found</div>
+            <div class="empty-sub">Check your district names in both files</div>
+          </div>`;
+              return;
+            }
+
+            const strip = document.createElement("div");
+            strip.className = "summary-strip";
+            strip.innerHTML = `
+          <div class="stat-card"><div class="stat-val">${totalBanks}</div><div class="stat-lbl">Banks</div></div>
+          <div class="stat-card"><div class="stat-val">${totalRows.toLocaleString()}</div><div class="stat-lbl">Total records</div></div>`;
+            out.appendChild(strip);
+
+            fragments.forEach(
+              ({ bankName, filtered, uniqueDistricts }, idx) => {
+                const card = document.createElement("div");
+                card.className = "bank-card";
+                const bodyId = "body-" + idx;
+                const togId = "tog-" + idx;
+
+                card.innerHTML = `
+            <div class="bank-head" onclick="toggleBank('${bodyId}','${togId}')">
+              <div class="bank-left">
+                <div class="bank-avatar">${initials(bankName)}</div>
+                <div class="bank-info">
+                  <span class="bank-name">${bankName}</span>
+                  <div class="bank-meta">
+                    <span class="count-badge">${filtered.length} records</span>
+                    <span class="dist-badge">${uniqueDistricts.length} district${uniqueDistricts.length !== 1 ? "s" : ""}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="bank-right">
+                <div class="dl-btn" onclick="event.stopPropagation();downloadBank('${bankName}',${idx})" title="Download Excel">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                </div>
+                <div class="toggle-btn" id="${togId}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="bank-body" id="${bodyId}">
+              <div class="tbl-wrap">
+                <table>
+                  <thead><tr>${Object.keys(filtered[0])
+                    .map((h) => `<th>${h}</th>`)
+                    .join("")}</tr></thead>
+                  <tbody>${filtered
+                    .map(
+                      (row) =>
+                        `<tr>${Object.keys(filtered[0])
+                          .map((h) => `<td>${row[h] ?? ""}</td>`)
+                          .join("")}</tr>`,
+                    )
+                    .join("")}</tbody>
+                </table>
+              </div>
+            </div>`;
+
+                window["__data_" + idx] = filtered;
+                out.appendChild(card);
+              },
+            );
+          });
+        });
+      }
+
+      function toggleBank(bodyId, togId) {
+        document.getElementById(bodyId).classList.toggle("open");
+        document.getElementById(togId).classList.toggle("open");
+      }
+
+      function downloadBank(name, idx) {
+        const data = window["__data_" + idx];
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Data");
+        XLSX.writeFile(wb, name + ".xlsx");
+      }
+    </script>
+
+    <style>
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </body>
+</html>
